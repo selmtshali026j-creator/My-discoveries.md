@@ -1,0 +1,121 @@
+
+
+*Exercise Part 1: Understanding Project Structure*
+
+*1. Explore the codebase*
+From README we see:
+task-manager/
+├── cli.py
+├── task_manager/ # probably has modules
+├── tests/
+└── README.md
+Config files: None. Uses only Python stdlib. No requirements.txt
+*2. Form initial understanding*
+- *Organization*: Single CLI app. `cli.py` is entry point. Logic likely in `task_manager/` folder
+- *Technologies*: Python 3.11+, argparse, json, datetime, unittest
+- *Main Components*:
+    1. `cli.py` - Parses commands and routes them
+    2. `Task` class - holds title, description, priority, status, due, tags
+  3. `Storage` module - saves/loads tasks to file
+    4. `tests/` - unit tests
+
+*3. Project Structure Prompt to use with AI:*
+Act as a senior Python dev.
+I was given a Task Manager CLI with no docs except README.
+Files: cli.py, task_manager/, tests/
+Commands: create, list, update-status, add-tag, stats
+No external dependencies.
+
+Please:
+1. Confirm tech stack and architecture
+2. List entry points and what each command does
+3. Explain data storage method
+4. What are 3 questions I should ask the team?
+*4. Document findings*
+My Misconception	AI Correction	Key Entry Point
+Thought it was a web app	Pure CLI, no Flask/Django	`python cli.py`
+Thought it needed pip install	Uses only stdlib	`python -m unittest`
+---
+
+*Exercise Part 2: Finding Feature Implementation*
+*Feature: "Task Export to CSV"*
+
+*1. Initial search*
+Search terms: `export`, `file`, `write`, `json`, `save`
+Likely location: `storage.py` because that's where `save/load` happens
+
+*2. Hypothesis*
+`export_csv()` function should go in `task_manager/storage.py` next to `save_tasks()`
+Will need to modify `cli.py` to add new command: `python cli.py export --format csv`
+
+*3. Feature Location Prompt:*
+I need to add "Export tasks to CSV".
+Current code has commands: list, create, update.
+Storage is probably in a file.
+Where should I put export logic and how is data currently saved?
+What existing functions can I reuse?
+*4. Plan*
+1. Add `export_to_csv(tasks, filepath)` in `storage.py`
+2. Add `export` subcommand in `cli.py` with `--filepath` arg
+3. Reuse `get_all_tasks()` from storage
+
+---
+
+*Exercise Part 3: Understanding Domain Model*
+
+*1. Extract domain model - My guess:*
+Task
+- id: int
+- title: str
+- description: str
+- status: todo | in_progress | review | done
+- priority: 1=LOW, 2=MEDIUM, 3=HIGH, 4=URGENT
+- due_date: date
+- tags: list[str]
+
+TaskStatus: Enum
+TaskPriority: Enum
+*2. Domain Understanding Prompt:*
+Here is my guess of the domain model for Task Manager.
+Task has status and priority as enums.
+Tasks can have multiple tags.
+Please test my understanding:
+1. Can a task be both "review" and "done"?
+2. What happens if due_date is in the past?
+3. Are tags unique per task?
+Then give me a glossary of terms.
+---
+
+*Exercise Part 4: Practical Application*
+*New Rule: "Tasks overdue >7 days and not HIGH/URGENT become abandoned"*
+
+*1. Planning*
+- *Files to modify*: `task_manager/models.py` to add `ABANDONED` status. `cli.py` to add `auto-abandon` command or run on startup
+- *Logic*: In `list --overdue` or a new `python cli.py auto-clean` command:
+  if task.is_overdue_days > 7 and task.priority < 3:
+      task.status = "abandoned"
+- *Questions for team*:
+  1. Should "abandoned" be a new status or just a tag?
+  2. Should this run automatically or only when user runs a command?
+  3. Do we notify the user when tasks are auto-abandoned?
+
+*2. Reflection*
+- *Most helpful prompt*: "Domain Understanding Prompt" because it forced me to ask about status rules
+- *Still unsure*: How/where are tasks stored? JSON file?
+- *Next steps*: Open `cli.py` and `models.py` to confirm
+
+---
+
+*Final Discussion & Submission - 1-2 Page Summary Template*
+
+
+*Key Insights:*
+1. *Project Structure*: Single entry point `cli.py`. Modular design.
+2. *Feature Location*: New features go in `cli.py` for command + `storage.py` for logic
+3. *Domain Model*: Task is core entity. Status flow: todo → in_progress → review → done
+
+*Approach to new business rule*: Add `ABANDONED` to Status enum. Create function `check_overdue_abandon()` and run it before `list` or as cron.
+
+*Strategy for next unfamiliar codebase*:
+1. Read README → 2. Map commands → 3. Sketch domain model → 4. Ask AI 3 questions
+
