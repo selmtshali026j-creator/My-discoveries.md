@@ -106,7 +106,7 @@ Then give me a glossary of terms.
 
 ---
 
-*Final Discussion & Submission - 1-2 Page Summary Template*
+*Final Discussion & Submission - 1-2 Page Summary 
 
 
 *Key Insights:*
@@ -114,8 +114,141 @@ Then give me a glossary of terms.
 2. *Feature Location*: New features go in `cli.py` for command + `storage.py` for logic
 3. *Domain Model*: Task is core entity. Status flow: todo → in_progress → review → done
 
-*Approach to new business rule*: Add `ABANDONED` to Status enum. Create function `check_overdue_abandon()` and run it before `list` or as cron.
 
-*Strategy for next unfamiliar codebase*:
-1. Read README → 2. Map commands → 3. Sketch domain model → 4. Ask AI 3 questions
+
+
+*Part 2: Step by Step*
+
+*1. Initial Search - Where would export live?*
+Based on your README, data is probably saved/loaded somewhere. 
+Search terms to use: `save`, `load`, `file`, `json`, `write`
+
+*My guess*: There’s probably a `task_manager/storage.py` or the save logic is inside `cli.py`
+
+*2. Form a hypothesis*
+Fill this in your doc:
+Question	My Answer
+**Where should `export_csv()` go?**	In `storage.py` next to `save_tasks()` function
+**Which file needs a new command?**	`cli.py` - add `python cli.py export --format csv`
+**What can we reuse?**	The function that gets all tasks for `list` command
+*3. 
+I have a Python CLI Task Manager. 
+Commands: create, list, update-status, stats. 
+Data is stored in a file, no database.
+
+I need to add: "Export all tasks to CSV"
+
+1. Where should I put the export logic in the codebase?
+2. What existing functions should I reuse?
+3. Show me a simple example of how to write tasks to CSV using Python stdlib only
+---
+
+*4. Document your findings*
+Area	Finding
+**Implementation location**	New function `export_to_csv()` in `task_manager/storage.py`
+**Components affected**	`cli.py` gets new `export` command. `storage.py` gets new function
+**Implementation plan**	1. Read all tasks. 2. Use `csv` module from stdlib. 3. Write to `tasks.csv`
+
+
+
+Part 3: Step by Step
+
+*1. Extract Domain Model - My guess from the README*
+Add this to your doc:
+Core Entities:
+1. Task
+   - id: int
+   - title: str
+   - description: str
+   - status: todo | in_progress | review | done
+   - priority: 1=LOW, 2=MEDIUM, 3=HIGH, 4=URGENT
+   - due_date: YYYY-MM-DD
+   - tags: list of strings
+
+2. TaskStatus: Enum with 4 values
+3. TaskPriority: Enum with 4 values
+
+Rules I think exist:
+- A task can only have 1 status at a time
+- A task can have multiple tags
+- Overdue tasks are found with --overdue flag
+*2. Sketch the relationships*
+Task
+  |
+  |-- has one --> TaskStatus
+  |-- has one --> TaskPriority  
+  |-- has many --> Tags
+*3. Use this AI Prompt and paste the answer in your doc:*
+I am analyzing a Task Manager CLI codebase.
+
+From the commands I see: create, list --status, list --priority, update-status, update-priority, add-tag
+Status options: todo, in_progress, review, done
+Priority options: 1=LOW, 2=MEDIUM, 3=HIGH, 4=URGENT
+
+Please:
+1. Confirm my domain model above. What did I miss?
+2. Explain the business rules for Status and Priority
+3. Test my understanding: Ask me 3 questions about how Tasks work
+4. Give me a glossary of domain terms used in this app
+*4. Test your knowledge*
+After AI replies, answer its 3 questions in your doc. 
+Then update your diagram if you got anything wrong.
+
+*5. Create a Glossary* - 
+**Task**	A work item with title, due date, etc
+**Status**	Current stage of a task: todo → in_progress → review → done
+**Priority**	Urgency level from 1 LOW to 4 URGENT
+**Overdue**	A task where due_date < today and status != done
+**Tag**	A label to group tasks like "work", "home"
+
+
+
+
+Part 4: Scenario
+Tasks that are overdue for more than 7 days should be automatically marked as `abandoned` unless they are marked as `HIGH` or `URGENT` priority."
+
+
+
+Question	My Answer
+**Which files to modify?	1. `task_manager/models.py` - Add `ABANDONED` to TaskStatus enum
+2. `task_manager/storage.py` - Add `check_and_abandon_tasks()` function
+3. `cli.py` - Run check before `list` or add new `auto-clean` command
+**Outline of changes**	1. Add `ABANDONED` status
+2. Loop through all tasks
+3. If `due_date < today-7days` AND `status != done` AND `priority < 3` then `status = ABANDONED`
+4. Save file
+**Questions for my team**	1. Should `ABANDONED` be a new status or just a tag?
+2. Should this run automatically or only when user types `python cli.py auto-clean`?
+3. Do we log which tasks got abandoned?
+*2. Use this AI Prompt:*
+I have a Task Manager with Task entities that have: status, priority, due_date.
+Status: todo, in_progress, review, done. 
+Priority: 1=LOW, 2=MEDIUM, 3=HIGH, 4=URGENT
+
+New rule: If a task is overdue >7 days AND priority is not HIGH/URGENT, set status to ABANDONED.
+
+1. Where in the codebase should this logic go?
+2. Write pseudocode for the function
+3. What edge cases should I consider?
+*3. Reflection - Add this to your doc:*
+Question	My Answer
+**How did AI prompts help?**	They helped me find where to put code without reading every file. The "Feature Location" prompt told me to check `storage.py` first.
+**What am I still unsure about?**	How exactly tasks are saved to file. Is it JSON? Where is the file located?
+**Next steps to deepen understanding**	1. Run the app and create 2 tasks
+2. Open the data file to see the format
+3. Run tests with `python -m unittest`
+
+
+
+Summary:
+1.  *Initial vs Final Understanding*: Started thinking it was a web app. Ended up understanding it’s a Python CLI using enums and JSON storage.
+2.  *Most Valuable Insight*: The "Domain Model" prompt helped me see Status/Priority are enums with rules.
+3.  *Approach to new rule*: Add new status + function in storage + command in cli.
+4.  *My strategy for next time*: README → Sketch Model → Ask AI 3 questions → Touch code
+
+
+
+Yo
+
+
 
